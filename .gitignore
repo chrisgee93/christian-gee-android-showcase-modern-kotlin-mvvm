@@ -1,0 +1,20 @@
+# Gradle
+.gradle/
+build/
+*/build/
+
+# Local SDK path
+local.properties
+
+# Kotlin/IntelliJ caches
+.kotlin/
+.idea/
+*.iml
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db
+
+# Session/tool artifacts
+.artifacts/
+-ErrorAction
