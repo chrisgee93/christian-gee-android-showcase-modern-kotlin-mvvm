@@ -1,0 +1,45 @@
+<resources>
+    <string name="app_name">Christian Gee Android Showcase: Modern Kotlin MVVM</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+
+    <string name="login_welcome">Hello, Welcome Back</string>
+    <string name="login_enter_details">Please enter your details</string>
+    <string name="login_username_or_email_label">Username or Email</string>
+    <string name="login_password_label">Password</string>
+    <string name="login_signing_in">Signing in...</string>
+    <string name="login_button">Login</string>
+    <string name="login_error_invalid_credentials">Invalid credentials. Try chris@example.com / Password123!</string>
+    <string name="login_error_network">Network error. Check your connection and try again.</string>
+    <string name="validation_username_or_email_empty">Username or Email cannot be empty</string>
+    <string name="validation_email_invalid">Enter a valid email address</string>
+    <string name="validation_password_empty">Password cannot be empty</string>
+    <string name="validation_password_length">Password must be at least 8 characters</string>
+    <string name="validation_password_letters_numbers">Password must contain letters and numbers</string>
+
+    <string name="products_title">Products</string>
+    <string name="products_logout">Logout</string>
+    <string name="products_list_view">List view</string>
+    <string name="products_grid_view">Grid view</string>
+    <string name="products_search_products">Search products</string>
+    <string name="products_offline_label">📡 Offline</string>
+    <string name="products_offline_cached_data">Showing cached data</string>
+    <string name="products_empty_state">No products found.</string>
+    <string name="products_logout_title">Logout</string>
+    <string name="products_logout_confirm_message">Are you sure you want to log out?</string>
+    <string name="products_logout_confirm_button">Log out</string>
+    <string name="products_error_load_products">Unable to load products. Please check your connection.</string>
+
+    <string name="product_details_title">Product details</string>
+    <string name="product_details_label_price">Price</string>
+    <string name="product_details_label_rating">Rating</string>
+    <string name="product_details_label_stock">Stock</string>
+    <string name="product_details_label_brand">Brand</string>
+    <string name="product_details_label_category">Category</string>
+    <string name="product_details_label_discount">Discount</string>
+    <string name="product_details_price_value">$%1$.2f</string>
+    <string name="product_details_discount_value">%1$.2f%%</string>
+    <string name="product_details_error_invalid">Invalid product selected.</string>
+    <string name="product_details_error_load">Unable to load product details.</string>
+</resources>

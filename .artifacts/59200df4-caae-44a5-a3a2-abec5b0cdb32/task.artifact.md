@@ -1,0 +1,5 @@
+- [x] Remove `kotlin-android-extensions` from `app/build.gradle`
+- [x] Modernize `dataBinding` configuration in `app/build.gradle`
+- [x] Update Kotlin stdlib dependency in `app/build.gradle`
+- [x] Add `kotlinOptions` with `jvmTarget = '17'` to `app/build.gradle`
+- [x] Verify build
