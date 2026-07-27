@@ -1,5 +1,10 @@
 # Christian Gee Android Showcase: Modern Kotlin MVVM
 
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Android](https://img.shields.io/badge/Android-API%2029%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
+[![Jetpack%20Compose](https://img.shields.io/badge/Jetpack%20Compose-2026.06.01-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![Architecture](https://img.shields.io/badge/Architecture-MVVM-0A66C2)](https://developer.android.com/topic/architecture)
+
 A modern Android showcase app demonstrating product browsing, product details, offline caching, and a state-driven login flow with persisted session management.
 
 ## What this project demonstrates
@@ -42,11 +47,11 @@ Demo credentials:
 
 ## Screenshots
 
-![Login](Screenshots/Login.png)
-![Products Grid](Screenshots/Products%20Grid.png)
-![Products List](Screenshots/Products%20List.png)
-![Products Filter](Screenshots/Products%20Filter.png)
-![Product Details](Screenshots/Product%20Details.png)
+<img src="Screenshots/Login.png" alt="Login" width="360" />
+<img src="Screenshots/Products%20Grid.png" alt="Products Grid" width="360" />
+<img src="Screenshots/Products%20List.png" alt="Products List" width="360" />
+<img src="Screenshots/Products%20Filter.png" alt="Products Filter" width="360" />
+<img src="Screenshots/Product%20Details.png" alt="Product Details" width="360" />
 
 ## Data flow
 
@@ -76,6 +81,13 @@ Demo credentials:
 
 ## Running the project
 
+### Prerequisites
+
+- Android Studio (latest stable)
+- JDK 17
+- Android SDK 36 installed
+- Emulator/device running Android 10+ (API 29+)
+
 1. Open the project in Android Studio.
 2. Sync Gradle.
 3. Run on an emulator/device with internet access.
@@ -84,3 +96,7 @@ Useful commands:
 
 - `.\gradlew.bat assembleDebug`
 - `.\gradlew.bat testDebugUnitTest`
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
