@@ -1,12 +1,16 @@
 package com.christiangee.showcase.presentation.products
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +24,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -36,10 +42,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +59,9 @@ import coil3.compose.AsyncImage
 import com.christiangee.showcase.R
 import com.christiangee.showcase.domain.model.Product
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.delay
 
 @Composable
 fun ProductsRoute(
@@ -90,6 +99,20 @@ fun ProductsScreen(
     onProductClick: (Int) -> Unit
 ) {
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
+    val logoutButtonInteractionSource = remember { MutableInteractionSource() }
+    val toggleViewButtonInteractionSource = remember { MutableInteractionSource() }
+    val isLogoutButtonPressed by logoutButtonInteractionSource.collectIsPressedAsState()
+    val isToggleViewButtonPressed by toggleViewButtonInteractionSource.collectIsPressedAsState()
+    val logoutButtonScale by animateFloatAsState(
+        targetValue = if (isLogoutButtonPressed) 0.97f else 1f,
+        animationSpec = tween(durationMillis = 90),
+        label = "logout_button_scale"
+    )
+    val toggleViewButtonScale by animateFloatAsState(
+        targetValue = if (isToggleViewButtonPressed) 0.97f else 1f,
+        animationSpec = tween(durationMillis = 90),
+        label = "toggle_view_button_scale"
+    )
 
     Column(
         modifier = Modifier
@@ -108,13 +131,23 @@ fun ProductsScreen(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
-                    onClick = { showLogoutDialog = true }
+                    onClick = { showLogoutDialog = true },
+                    interactionSource = logoutButtonInteractionSource,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = logoutButtonScale
+                        scaleY = logoutButtonScale
+                    }
                 ) {
                     Text(stringResource(R.string.products_logout))
                 }
 
                 FilledTonalButton(
-                    onClick = onToggleViewMode
+                    onClick = onToggleViewMode,
+                    interactionSource = toggleViewButtonInteractionSource,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = toggleViewButtonScale
+                        scaleY = toggleViewButtonScale
+                    }
                 ) {
                     Text(
                         text = if (uiState.isGridView) {
@@ -285,6 +318,10 @@ private fun ProductsGrid(
     isGridView: Boolean,
     onProductClick: (Int) -> Unit
 ) {
+    val animationBatchKey = remember(products) {
+        products.joinToString(separator = "|") { product -> product.id.toString() }
+    }
+
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
@@ -299,11 +336,13 @@ private fun ProductsGrid(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(
+            itemsIndexed(
                 items = products,
-                key = { product -> product.id }
-            ) { product ->
-                ProductCard(
+                key = { _, product -> product.id }
+            ) { index, product ->
+                AnimatedProductCard(
+                    index = index,
+                    animationBatchKey = animationBatchKey,
                     product = product,
                     isGridView = isGridView,
                     onProductClick = onProductClick
@@ -314,16 +353,70 @@ private fun ProductsGrid(
 }
 
 @Composable
+private fun AnimatedProductCard(
+    index: Int,
+    animationBatchKey: String,
+    product: Product,
+    isGridView: Boolean,
+    onProductClick: (Int) -> Unit
+) {
+    var isVisible by remember(animationBatchKey, product.id) { mutableStateOf(false) }
+    val entranceDelayMillis = index.coerceAtMost(10) * 35
+
+    LaunchedEffect(animationBatchKey, product.id) {
+        delay(entranceDelayMillis.toLong())
+        isVisible = true
+    }
+
+    AnimatedVisibility(
+        visible = isVisible,
+        enter = fadeIn(animationSpec = tween(durationMillis = 260, delayMillis = entranceDelayMillis)) +
+            slideInVertically(
+                initialOffsetY = { height -> height / 5 },
+                animationSpec = tween(durationMillis = 260, delayMillis = entranceDelayMillis)
+            ) +
+            scaleIn(
+                initialScale = 0.96f,
+                animationSpec = tween(durationMillis = 260, delayMillis = entranceDelayMillis)
+            ),
+        label = "product_card_entrance"
+    ) {
+        ProductCard(
+            product = product,
+            isGridView = isGridView,
+            onProductClick = onProductClick
+        )
+    }
+}
+
+@Composable
 private fun ProductCard(
     product: Product,
     isGridView: Boolean,
     onProductClick: (Int) -> Unit
 ) {
+    val cardInteractionSource = remember { MutableInteractionSource() }
+    val isCardPressed by cardInteractionSource.collectIsPressedAsState()
+    val cardScale by animateFloatAsState(
+        targetValue = if (isCardPressed) 0.98f else 1f,
+        animationSpec = tween(durationMillis = 90),
+        label = "product_card_scale"
+    )
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("product_card_${product.id}")
-            .clickable { onProductClick(product.id) }
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+            }
+            .clickable(
+                interactionSource = cardInteractionSource,
+                indication = LocalIndication.current
+            ) {
+                onProductClick(product.id)
+            }
     ) {
         if(isGridView) {
             Column(

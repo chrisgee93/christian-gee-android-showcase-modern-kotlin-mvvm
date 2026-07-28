@@ -40,7 +40,7 @@ class ProductsViewModel @Inject constructor(
     private fun observeSearchQueries() {
         viewModelScope.launch {
             searchQueries
-                .debounce(300)
+                .debounce(500)
                 .distinctUntilChanged()
                 .collect { query ->
                     _uiState.update {

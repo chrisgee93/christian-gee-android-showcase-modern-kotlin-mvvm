@@ -1,5 +1,11 @@
 package com.christiangee.showcase.presentation.productdetails
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,9 +29,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -106,68 +116,124 @@ private fun ProductDetailsScreen(
 
             uiState.productDetails != null -> {
                 val product = uiState.productDetails
+                val scrollState = rememberScrollState()
+                var contentVisible by remember(product.id) { mutableStateOf(false) }
+                val imageHeight by animateDpAsState(
+                    targetValue = if (contentVisible) 260.dp else 220.dp,
+                    animationSpec = tween(durationMillis = 420),
+                    label = "details_image_height"
+                )
+
+                LaunchedEffect(product.id) {
+                    contentVisible = true
+                }
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
                         .padding(16.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scrollState)
                 ) {
-                    AsyncImage(
-                        model = product.thumbnailUrl,
-                        contentDescription = product.title,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(260.dp),
-                        contentScale = ContentScale.Crop
-                    )
+                    AnimatedVisibility(
+                        visible = contentVisible,
+                        enter = fadeIn(animationSpec = tween(durationMillis = 280)) +
+                            expandVertically(animationSpec = tween(durationMillis = 360)),
+                        label = "details_image_reveal"
+                    ) {
+                        AsyncImage(
+                            model = product.thumbnailUrl,
+                            contentDescription = product.title,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(imageHeight)
+                                .graphicsLayer {
+                                    translationY = -(scrollState.value * 0.15f).coerceAtMost(40f)
+                                },
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text(
-                        text = product.title,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
+                    StaggeredReveal(
+                        visible = contentVisible,
+                        delayMillis = 40
+                    ) {
+                        Text(
+                            text = product.title,
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = product.description,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    StaggeredReveal(
+                        visible = contentVisible,
+                        delayMillis = 90
+                    ) {
+                        Text(
+                            text = product.description,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
 
                     HorizontalDivider()
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    ProductInfoRow(
-                        label = stringResource(R.string.product_details_label_price),
-                        value = stringResource(R.string.product_details_price_value, product.price)
+                    val infoRows = listOf(
+                        stringResource(R.string.product_details_label_price) to
+                            stringResource(R.string.product_details_price_value, product.price),
+                        stringResource(R.string.product_details_label_rating) to product.rating.toString(),
+                        stringResource(R.string.product_details_label_stock) to product.stock.toString(),
+                        stringResource(R.string.product_details_label_brand) to product.brand,
+                        stringResource(R.string.product_details_label_category) to product.category,
+                        stringResource(R.string.product_details_label_discount) to
+                            stringResource(
+                                R.string.product_details_discount_value,
+                                product.discountPercentage
+                            )
                     )
-                    ProductInfoRow(
-                        label = stringResource(R.string.product_details_label_rating),
-                        value = product.rating.toString()
-                    )
-                    ProductInfoRow(
-                        label = stringResource(R.string.product_details_label_stock),
-                        value = product.stock.toString()
-                    )
-                    ProductInfoRow(
-                        label = stringResource(R.string.product_details_label_brand),
-                        value = product.brand
-                    )
-                    ProductInfoRow(
-                        label = stringResource(R.string.product_details_label_category),
-                        value = product.category
-                    )
-                    ProductInfoRow(
-                        label = stringResource(R.string.product_details_label_discount),
-                        value = stringResource(
-                            R.string.product_details_discount_value,
-                            product.discountPercentage
-                        )
-                    )
+
+                    infoRows.forEachIndexed { index, (label, value) ->
+                        StaggeredReveal(
+                            visible = contentVisible,
+                            delayMillis = 130 + (index * 45)
+                        ) {
+                            ProductInfoRow(
+                                label = label,
+                                value = value
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StaggeredReveal(
+    visible: Boolean,
+    delayMillis: Int,
+    content: @Composable () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(
+            animationSpec = tween(
+                durationMillis = 240,
+                delayMillis = delayMillis
+            )
+        ) + slideInVertically(
+            initialOffsetY = { height -> height / 4 },
+            animationSpec = tween(
+                durationMillis = 280,
+                delayMillis = delayMillis
+            )
+        ),
+        label = "details_staggered_reveal"
+    ) {
+        content()
     }
 }
 

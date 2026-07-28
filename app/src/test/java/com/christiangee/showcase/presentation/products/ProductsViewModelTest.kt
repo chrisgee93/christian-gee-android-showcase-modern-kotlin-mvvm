@@ -97,12 +97,12 @@ class ProductsViewModelTest {
         // The text field state changes immediately...
         assertEquals("phone", viewModel.uiState.value.searchQuery)
 
-        // ...but the list is not filtered before 300 ms.
-        advanceTimeBy(299)
+        // ...but the list is not filtered before 500 ms.
+        advanceTimeBy(499)
         runCurrent()
         assertEquals(products, viewModel.uiState.value.products)
 
-        // At 300 ms, the debounced query filters the list.
+        // At 500 ms, the debounced query filters the list.
         advanceTimeBy(1)
         runCurrent()
 
