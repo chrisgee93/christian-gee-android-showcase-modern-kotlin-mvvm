@@ -4,6 +4,7 @@
 [![Android](https://img.shields.io/badge/Android-API%2029%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
 [![Jetpack%20Compose](https://img.shields.io/badge/Jetpack%20Compose-2026.06.01-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Architecture](https://img.shields.io/badge/Architecture-MVVM-0A66C2)](https://developer.android.com/topic/architecture)
+[![Android CI](https://github.com/chrisgee93/christian-gee-android-showcase-modern-kotlin-mvvm/actions/workflows/android-ci.yml/badge.svg)](https://github.com/chrisgee93/christian-gee-android-showcase-modern-kotlin-mvvm/actions/workflows/android-ci.yml)
 
 A modern Android showcase app demonstrating product browsing, product details, offline caching, and a state-driven login flow with persisted session management.
 
@@ -16,6 +17,8 @@ A modern Android showcase app demonstrating product browsing, product details, o
 - **Offline-first behavior**: network-first product loading with Room cache fallback
 - **Navigation patterns**: login -> products -> product details
 - **Session flow**: login, auto-login on relaunch, and logout with confirmation dialog
+- **Motion design**: route transitions, list entrance animations, microinteractions, and details screen staggered reveals
+- **CI workflow**: automated lint, unit tests, and debug build via GitHub Actions
 
 ## Feature summary
 
@@ -44,6 +47,13 @@ Demo credentials:
 
 - Tapping a product opens a dedicated details screen
 - Displays richer API fields from DummyJSON (description, price, rating, stock, brand, category, discount, image)
+
+### Motion and interaction polish
+
+- Route transitions between login, products, and product details
+- Product card entrance animations on first load/filter result changes
+- Press microinteractions on cards and top action buttons
+- Product details hero image enter/parallax and staggered content reveal
 
 ## Screenshots
 
@@ -96,6 +106,17 @@ Useful commands:
 
 - `.\gradlew.bat assembleDebug`
 - `.\gradlew.bat testDebugUnitTest`
+
+## CI workflow (GitHub Actions)
+
+Workflow file: `.github/workflows/android-ci.yml`
+
+- Triggers on pull requests to `master`
+- Triggers on pushes to `master` and `feature/**`
+- Runs:
+  - `lintDebug`
+  - `testDebugUnitTest`
+  - `assembleDebug`
 
 ## License
 
