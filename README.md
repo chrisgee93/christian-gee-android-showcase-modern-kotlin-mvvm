@@ -15,7 +15,7 @@ A modern Android showcase app demonstrating product browsing, product details, o
 - **MVVM + state-first UI**: screen behavior driven by immutable `UiState`
 - **Coroutines + Flow**: async operations, debounce search, and reactive state updates
 - **Paging 3**: incremental product loading with debounced query-driven paging
-- **Offline-first behavior**: network-first product loading with Room cache fallback
+- **Offline-first paging cache**: `RemoteMediator` + Room-backed Paging source for resilient loading
 - **Navigation patterns**: login -> products -> product details
 - **Session flow**: login, auto-login on relaunch, and logout with confirmation dialog
 - **Motion design**: route transitions, list entrance animations, microinteractions, and details screen staggered reveals
@@ -41,6 +41,7 @@ Demo credentials:
 
 - Search with debounce
 - Paging 3 product feed (`limit/skip`) with append loading state
+- Room-backed default feed caching via `RemoteMediator` for improved offline resilience
 - Grid/list layout toggle
 - Pull-to-refresh
 - Offline banner when cached data is being shown
@@ -57,6 +58,14 @@ Demo credentials:
 - Press microinteractions on cards and top action buttons
 - Product details hero image enter/parallax and staggered content reveal
 
+### Accessibility
+
+- Semantic heading on products title for better screen reader structure
+- Explicit content descriptions for key actions (logout, layout toggle)
+- Live region announcements for offline/error messaging
+- Accessible loading descriptions for initial and append paging states
+- Product cards expose button role and descriptive click labels
+
 ## Screenshots
 
 <img src="Screenshots/Login.png" alt="Login" width="360" />
@@ -68,11 +77,12 @@ Demo credentials:
 ## Data flow
 
 1. `ProductsViewModel` debounces search query updates and exposes a paged flow.
-2. `Pager` uses `ProductPagingSource` to request pages from DummyJSON (`https://dummyjson.com/products` and `https://dummyjson.com/products/search`).
-3. Each page is mapped into domain models and rendered in Compose via `LazyPagingItems`.
-4. UI reacts to paging load states for initial loading, append loading, errors, and retry.
-5. Product details are fetched via `GET /products/{id}` for the selected item.
-6. Login/logout updates encrypted session state, which drives startup navigation behavior.
+2. For the default feed, `Pager` uses a Room `PagingSource` plus `ProductRemoteMediator` to sync DummyJSON (`https://dummyjson.com/products`) into local cache.
+3. For search queries, paging requests use DummyJSON search endpoint (`https://dummyjson.com/products/search`).
+4. Paging data is mapped into domain models and rendered via `LazyPagingItems`.
+5. UI reacts to paging load states for initial loading, append loading, errors, and retry.
+6. Product details are fetched via `GET /products/{id}` for the selected item.
+7. Login/logout updates encrypted session state, which drives startup navigation behavior.
 
 ## Coroutines usage in this project
 
@@ -88,7 +98,7 @@ Demo credentials:
 - **Networking**: Retrofit + Gson
 - **Pagination**: AndroidX Paging 3 (runtime + compose)
 - **Images**: Coil 3
-- **Persistence**: Room
+- **Persistence**: Room (runtime, ktx, paging)
 - **Security**: AndroidX Security Crypto
 - **Concurrency**: Kotlin Coroutines + Flow
 - **Testing**: JUnit4, MockK, Compose UI test APIs
