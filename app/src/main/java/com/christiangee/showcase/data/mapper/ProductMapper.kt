@@ -1,5 +1,6 @@
 package com.christiangee.showcase.data.mapper
 
+import com.christiangee.showcase.data.local.ProductEntity
 import com.christiangee.showcase.data.remote.dto.ProductDto
 import com.christiangee.showcase.data.remote.dto.ProductDetailsDto
 import com.christiangee.showcase.domain.model.Product
@@ -26,5 +27,13 @@ fun ProductDetailsDto.toDomain(): ProductDetails {
         stock = stock,
         thumbnailUrl = thumbnail,
         imageUrls = images
+    )
+}
+
+fun ProductEntity.toDomain(): Product {
+    return Product(
+        id = id,
+        title = title,
+        thumbnailUrl = thumbnailUrl
     )
 }

@@ -57,6 +57,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -105,6 +111,13 @@ fun ProductsScreen(
     onProductClick: (Int) -> Unit
 ) {
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
+    val logoutA11yDescription = stringResource(R.string.products_a11y_logout_button)
+    val toggleLayoutA11yDescription = if (uiState.isGridView) {
+        stringResource(R.string.products_a11y_toggle_layout_to_list)
+    } else {
+        stringResource(R.string.products_a11y_toggle_layout_to_grid)
+    }
+    val loadingProductsA11yDescription = stringResource(R.string.products_a11y_loading_products)
     val logoutButtonInteractionSource = remember { MutableInteractionSource() }
     val toggleViewButtonInteractionSource = remember { MutableInteractionSource() }
     val isLogoutButtonPressed by logoutButtonInteractionSource.collectIsPressedAsState()
@@ -138,6 +151,7 @@ fun ProductsScreen(
         ) {
             Text(
                 text = stringResource(R.string.products_title),
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium
             )
 
@@ -148,6 +162,8 @@ fun ProductsScreen(
                     modifier = Modifier.graphicsLayer {
                         scaleX = logoutButtonScale
                         scaleY = logoutButtonScale
+                    }.semantics {
+                        contentDescription = logoutA11yDescription
                     }
                 ) {
                     Text(stringResource(R.string.products_logout))
@@ -159,6 +175,8 @@ fun ProductsScreen(
                     modifier = Modifier.graphicsLayer {
                         scaleX = toggleViewButtonScale
                         scaleY = toggleViewButtonScale
+                    }.semantics {
+                        contentDescription = toggleLayoutA11yDescription
                     }
                 ) {
                     Text(
@@ -211,7 +229,8 @@ fun ProductsScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 12.dp),
+                    .padding(bottom = 12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 colors = androidx.compose.material3.CardDefaults.cardColors(
                     containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -248,6 +267,9 @@ fun ProductsScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .align(Alignment.Center)
+                            .semantics {
+                                contentDescription = loadingProductsA11yDescription
+                            }
                     )
                 }
 
@@ -308,7 +330,7 @@ private fun ErrorContent(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -334,6 +356,8 @@ private fun ProductsGrid(
 ) {
     val gridState = rememberLazyGridState()
     val animatedProductIds = remember { mutableStateMapOf<Int, Boolean>() }
+    val loadingMoreProductsA11yDescription =
+        stringResource(R.string.products_a11y_loading_more_products)
     val isAtAbsoluteTop = gridState.firstVisibleItemIndex == 0 &&
         gridState.firstVisibleItemScrollOffset == 0
 
@@ -382,7 +406,13 @@ private fun ProductsGrid(
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .semantics {
+                                    contentDescription = loadingMoreProductsA11yDescription
+                                }
+                        )
                     }
                 }
             }
@@ -462,7 +492,9 @@ private fun ProductCard(
             }
             .clickable(
                 interactionSource = cardInteractionSource,
-                indication = LocalIndication.current
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.products_a11y_open_product, product.title)
             ) {
                 onProductClick(product.id)
             }

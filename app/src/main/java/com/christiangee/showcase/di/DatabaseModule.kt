@@ -23,10 +23,16 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "christiangee_showcase_db"
-        ).build()
+        )
+            .fallbackToDestructiveMigration(true)
+            .build()
     }
 
     @Provides
     @Singleton
     fun provideProductDao(database: AppDatabase) = database.productDao()
+
+    @Provides
+    @Singleton
+    fun provideProductRemoteKeyDao(database: AppDatabase) = database.productRemoteKeyDao()
 }
