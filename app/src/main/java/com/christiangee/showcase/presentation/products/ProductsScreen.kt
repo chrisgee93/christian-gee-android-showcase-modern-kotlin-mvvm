@@ -11,6 +11,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,44 +26,48 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import com.christiangee.showcase.R
 import com.christiangee.showcase.domain.model.Product
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.delay
 
 @Composable
@@ -70,6 +77,7 @@ fun ProductsRoute(
     viewModel: ProductsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val pagedProducts = viewModel.pagedProducts.collectAsLazyPagingItems()
 
     LaunchedEffect(uiState.isLoggedOut) {
         if (uiState.isLoggedOut) {
@@ -79,8 +87,7 @@ fun ProductsRoute(
 
     ProductsScreen(
         uiState = uiState,
-        onRetry = viewModel::loadProducts,
-        onRefresh = viewModel::refreshProducts,
+        products = pagedProducts,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
         onToggleViewMode = viewModel::toggleViewMode,
         onLogoutConfirmed = viewModel::logout,
@@ -91,8 +98,7 @@ fun ProductsRoute(
 @Composable
 fun ProductsScreen(
     uiState: ProductsUiState,
-    onRetry: () -> Unit,
-    onRefresh: () -> Unit,
+    products: LazyPagingItems<Product>,
     onSearchQueryChanged: (String) -> Unit,
     onToggleViewMode: () -> Unit,
     onLogoutConfirmed: () -> Unit,
@@ -114,10 +120,16 @@ fun ProductsScreen(
         label = "toggle_view_button_scale"
     )
 
+    val refreshState = products.loadState.refresh
+    val isInitialLoading = refreshState is LoadState.Loading && products.itemCount == 0
+    val isInitialError = refreshState is LoadState.Error && products.itemCount == 0
+    val isOfflineMode = refreshState is LoadState.Error && products.itemCount > 0
+    val isRefreshing = refreshState is LoadState.Loading && products.itemCount > 0
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal =  24.dp, vertical = 16.dp)
+            .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -195,7 +207,7 @@ fun ProductsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (uiState.isOfflineMode) {
+        if (isOfflineMode) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -231,7 +243,7 @@ fun ProductsScreen(
                 .weight(1f)
         ) {
             when {
-                uiState.isLoading -> {
+                isInitialLoading -> {
                     CircularProgressIndicator(
                         modifier = Modifier
                             .size(48.dp)
@@ -239,53 +251,55 @@ fun ProductsScreen(
                     )
                 }
 
-            uiState.errorMessage != null -> {
-            ErrorContent(
-                message = uiState.errorMessage,
-                onRetry = onRetry,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
-
-            uiState.products.isEmpty() -> {
-            Text(
-                text = stringResource(R.string.products_empty_state),
-                modifier = Modifier.align(Alignment.Center)
-            )
-        } else -> {
-                AnimatedContent(
-                    targetState = uiState.isGridView,
-                    transitionSpec = {
-                        (
-                                fadeIn(animationSpec = tween(220)) +
-                                        scaleIn(
-                                            initialScale = 0.98f,
-                                            animationSpec = tween(220)
-                                        )
-                                ).togetherWith(
-                                fadeOut(animationSpec = tween(120)) +
-                                        scaleOut(
-                                            targetScale = 0.98f,
-                                            animationSpec = tween(120)
-                                        )
-                            )
-                    },
-                    label = "product_layout_transition"
-                ) { gridView ->
-                    ProductsGrid(
-                        products = uiState.products,
-                        isRefreshing = uiState.isRefreshing,
-                        onRefresh = onRefresh,
-                        isGridView = gridView,
-                        onProductClick = onProductClick
+                isInitialError -> {
+                    ErrorContent(
+                        message = refreshState.error.localizedMessage
+                            ?: stringResource(R.string.products_error_load_products),
+                        onRetry = { products.retry() },
+                        modifier = Modifier.align(Alignment.Center)
                     )
                 }
-            }
+
+                products.itemCount == 0 -> {
+                    Text(
+                        text = stringResource(R.string.products_empty_state),
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+
+                else -> {
+                    AnimatedContent(
+                        targetState = uiState.isGridView,
+                        transitionSpec = {
+                            (
+                                fadeIn(animationSpec = tween(220)) +
+                                    scaleIn(
+                                        initialScale = 0.98f,
+                                        animationSpec = tween(220)
+                                    )
+                                ).togetherWith(
+                                fadeOut(animationSpec = tween(120)) +
+                                    scaleOut(
+                                        targetScale = 0.98f,
+                                        animationSpec = tween(120)
+                                    )
+                            )
+                        },
+                        label = "product_layout_transition"
+                    ) { gridView ->
+                        ProductsGrid(
+                            products = products,
+                            isRefreshing = isRefreshing,
+                            onRefresh = { products.refresh() },
+                            isGridView = gridView,
+                            onProductClick = onProductClick
+                        )
+                    }
+                }
             }
         }
     }
 }
-
 
 @Composable
 private fun ErrorContent(
@@ -312,41 +326,65 @@ private fun ErrorContent(
 
 @Composable
 private fun ProductsGrid(
-    products: List<Product>,
+    products: LazyPagingItems<Product>,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     isGridView: Boolean,
     onProductClick: (Int) -> Unit
 ) {
-    val animationBatchKey = remember(products) {
-        products.joinToString(separator = "|") { product -> product.id.toString() }
-    }
+    val gridState = rememberLazyGridState()
+    val animatedProductIds = remember { mutableStateMapOf<Int, Boolean>() }
+    val isAtAbsoluteTop = gridState.firstVisibleItemIndex == 0 &&
+        gridState.firstVisibleItemScrollOffset == 0
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
+        onRefresh = {
+            if (isAtAbsoluteTop) {
+                onRefresh()
+            }
+        },
         modifier = Modifier.fillMaxSize()
     ) {
+        val spanCount = if (isGridView) 2 else 1
+
         LazyVerticalGrid(
-            columns = GridCells.Fixed(
-                if(isGridView) 2 else 1
-            ),
+            columns = GridCells.Fixed(spanCount),
+            state = gridState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(4.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            itemsIndexed(
-                items = products,
-                key = { _, product -> product.id }
-            ) { index, product ->
+            items(
+                count = products.itemCount,
+                key = products.itemKey { product -> product.id }
+            ) { index ->
+                val product = products[index] ?: return@items
+
                 AnimatedProductCard(
                     index = index,
-                    animationBatchKey = animationBatchKey,
+                    shouldAnimate = animatedProductIds[product.id] != true,
                     product = product,
                     isGridView = isGridView,
-                    onProductClick = onProductClick
+                    onProductClick = onProductClick,
+                    onAnimationCompleted = {
+                        animatedProductIds[product.id] = true
+                    }
                 )
+            }
+
+            if (products.loadState.append is LoadState.Loading) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                    }
+                }
             }
         }
     }
@@ -355,17 +393,28 @@ private fun ProductsGrid(
 @Composable
 private fun AnimatedProductCard(
     index: Int,
-    animationBatchKey: String,
+    shouldAnimate: Boolean,
     product: Product,
     isGridView: Boolean,
-    onProductClick: (Int) -> Unit
+    onProductClick: (Int) -> Unit,
+    onAnimationCompleted: () -> Unit
 ) {
-    var isVisible by remember(animationBatchKey, product.id) { mutableStateOf(false) }
+    if (!shouldAnimate) {
+        ProductCard(
+            product = product,
+            isGridView = isGridView,
+            onProductClick = onProductClick
+        )
+        return
+    }
+
+    var isVisible by remember(product.id) { mutableStateOf(false) }
     val entranceDelayMillis = index.coerceAtMost(10) * 35
 
-    LaunchedEffect(animationBatchKey, product.id) {
+    LaunchedEffect(product.id) {
         delay(entranceDelayMillis.toLong())
         isVisible = true
+        onAnimationCompleted()
     }
 
     AnimatedVisibility(
@@ -418,7 +467,7 @@ private fun ProductCard(
                 onProductClick(product.id)
             }
     ) {
-        if(isGridView) {
+        if (isGridView) {
             Column(
                 modifier = Modifier.padding(12.dp)
             ) {

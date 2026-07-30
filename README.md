@@ -14,6 +14,7 @@ A modern Android showcase app demonstrating product browsing, product details, o
 - **Clean architecture style**: presentation, domain, and data separation with use cases
 - **MVVM + state-first UI**: screen behavior driven by immutable `UiState`
 - **Coroutines + Flow**: async operations, debounce search, and reactive state updates
+- **Paging 3**: incremental product loading with debounced query-driven paging
 - **Offline-first behavior**: network-first product loading with Room cache fallback
 - **Navigation patterns**: login -> products -> product details
 - **Session flow**: login, auto-login on relaunch, and logout with confirmation dialog
@@ -39,6 +40,7 @@ Demo credentials:
 ### Products list
 
 - Search with debounce
+- Paging 3 product feed (`limit/skip`) with append loading state
 - Grid/list layout toggle
 - Pull-to-refresh
 - Offline banner when cached data is being shown
@@ -65,11 +67,12 @@ Demo credentials:
 
 ## Data flow
 
-1. App fetches product list from `https://dummyjson.com/products`.
-2. On success, products are mapped to domain models and saved to Room.
-3. On network failure, cached products are loaded from Room.
-4. Product details are fetched via `GET /products/{id}` for the selected item.
-5. Login/logout updates encrypted session state, which drives startup navigation behavior.
+1. `ProductsViewModel` debounces search query updates and exposes a paged flow.
+2. `Pager` uses `ProductPagingSource` to request pages from DummyJSON (`https://dummyjson.com/products` and `https://dummyjson.com/products/search`).
+3. Each page is mapped into domain models and rendered in Compose via `LazyPagingItems`.
+4. UI reacts to paging load states for initial loading, append loading, errors, and retry.
+5. Product details are fetched via `GET /products/{id}` for the selected item.
+6. Login/logout updates encrypted session state, which drives startup navigation behavior.
 
 ## Coroutines usage in this project
 
@@ -83,6 +86,7 @@ Demo credentials:
 - **UI**: Jetpack Compose, Material 3
 - **DI**: Hilt
 - **Networking**: Retrofit + Gson
+- **Pagination**: AndroidX Paging 3 (runtime + compose)
 - **Images**: Coil 3
 - **Persistence**: Room
 - **Security**: AndroidX Security Crypto
