@@ -10,6 +10,16 @@ interface ProductsApi {
 
     @GET("products")
     suspend fun getProducts(
+        @Query("limit") limit: Int = 20,
+        @Query("skip") skip: Int = 0,
+        @Query("select") fields: String = "id,title,thumbnail"
+    ): ProductsResponseDto
+
+    @GET("products/search")
+    suspend fun searchProducts(
+        @Query("q") query: String,
+        @Query("limit") limit: Int = 20,
+        @Query("skip") skip: Int = 0,
         @Query("select") fields: String = "id,title,thumbnail"
     ): ProductsResponseDto
 

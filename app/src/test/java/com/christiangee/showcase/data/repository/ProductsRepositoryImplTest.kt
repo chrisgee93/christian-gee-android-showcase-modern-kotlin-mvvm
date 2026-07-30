@@ -42,7 +42,7 @@ class ProductsRepositoryImplTest {
                 thumbnailUrl = "https://example.com/phone.jpg"
             )
         )
-        coEvery { productsApi.getProducts(any()) } returns response
+        coEvery { productsApi.getProducts(any(), any(), any()) } returns response
 
         val result = repository.getProducts()
 
@@ -60,7 +60,7 @@ class ProductsRepositoryImplTest {
                 thumbnailUrl = "https://example.com/laptop.jpg"
             )
         )
-        coEvery { productsApi.getProducts(any()) } throws IOException("offline")
+        coEvery { productsApi.getProducts(any(), any(), any()) } throws IOException("offline")
         coEvery { localDataSource.getCachedProducts() } returns cachedProducts
 
         val result = repository.getProducts()
@@ -72,7 +72,7 @@ class ProductsRepositoryImplTest {
 
     @Test
     fun `returns empty list when api fails and cache is empty`() = kotlinx.coroutines.test.runTest {
-        coEvery { productsApi.getProducts(any()) } throws IOException("offline")
+        coEvery { productsApi.getProducts(any(), any(), any()) } throws IOException("offline")
         coEvery { localDataSource.getCachedProducts() } returns emptyList()
 
         val result = repository.getProducts()

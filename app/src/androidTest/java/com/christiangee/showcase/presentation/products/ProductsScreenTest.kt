@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.christiangee.showcase.domain.model.Product
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,14 +33,15 @@ class ProductsScreenTest {
             Product(2, "Laptop", "https://example.com/laptop.jpg")
         )
 
-        var uiState by mutableStateOf(ProductsUiState(products = products))
+        var uiState by mutableStateOf(ProductsUiState())
+        val productsFlow = flowOf(PagingData.from(products))
 
         composeTestRule.setContent {
+            val pagingItems = productsFlow.collectAsLazyPagingItems()
             MaterialTheme {
                 ProductsScreen(
                     uiState = uiState,
-                    onRetry = {},
-                    onRefresh = {},
+                    products = pagingItems,
                     onSearchQueryChanged = {},
                     onToggleViewMode = {
                         uiState = uiState.copy(isGridView = !uiState.isGridView)
