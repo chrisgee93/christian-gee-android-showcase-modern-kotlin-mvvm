@@ -52,6 +52,13 @@ class ProductsScreenTest {
             }
         }
 
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            runCatching {
+                composeTestRule.onNodeWithTag("product_card_1").fetchSemanticsNode()
+                composeTestRule.onNodeWithTag("product_card_2").fetchSemanticsNode()
+            }.isSuccess
+        }
+
         // In grid view, the two cards are side-by-side.
         val firstCardGridBounds = composeTestRule
             .onNodeWithTag(

@@ -1,5 +1,7 @@
 package com.christiangee.showcase.data.repository
 
+import com.christiangee.showcase.data.local.AppDatabase
+import com.christiangee.showcase.data.local.ProductDao
 import com.christiangee.showcase.data.local.ProductLocalDataSource
 import com.christiangee.showcase.data.remote.ProductsApi
 import com.christiangee.showcase.data.remote.dto.ProductDto
@@ -18,10 +20,14 @@ class ProductsRepositoryImplTest {
 
     private val productsApi = mockk<ProductsApi>()
     private val localDataSource = mockk<ProductLocalDataSource>(relaxed = true)
+    private val productDao = mockk<ProductDao>(relaxed = true)
+    private val appDatabase = mockk<AppDatabase>(relaxed = true)
 
     private val repository = ProductsRepositoryImpl(
         productsApi = productsApi,
-        localDataSource = localDataSource
+        localDataSource = localDataSource,
+        productDao = productDao,
+        appDatabase = appDatabase
     )
 
     @Test

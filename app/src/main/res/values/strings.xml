@@ -30,6 +30,12 @@
     <string name="products_logout_confirm_message">Are you sure you want to log out?</string>
     <string name="products_logout_confirm_button">Log out</string>
     <string name="products_error_load_products">Unable to load products. Please check your connection.</string>
+    <string name="products_a11y_logout_button">Open logout confirmation</string>
+    <string name="products_a11y_toggle_layout_to_list">Switch to list layout</string>
+    <string name="products_a11y_toggle_layout_to_grid">Switch to grid layout</string>
+    <string name="products_a11y_open_product">Open details for %1$s</string>
+    <string name="products_a11y_loading_products">Loading products</string>
+    <string name="products_a11y_loading_more_products">Loading more products</string>
 
     <string name="product_details_title">Product details</string>
     <string name="product_details_label_price">Price</string>

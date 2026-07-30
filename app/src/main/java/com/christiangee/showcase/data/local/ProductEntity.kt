@@ -8,5 +8,6 @@ data class ProductEntity(
     @PrimaryKey
     val id: Int,
     val title: String,
-    val thumbnailUrl: String
+    val thumbnailUrl: String,
+    val remoteIndex: Int
 )

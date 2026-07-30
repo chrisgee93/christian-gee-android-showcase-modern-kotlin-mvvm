@@ -11,11 +11,12 @@ class ProductLocalDataSource @Inject constructor(
 ) {
     suspend fun saveProducts(products: List<Product>) {
         withContext(Dispatchers.IO) {
-            val entities = products.map { product ->
+            val entities = products.mapIndexed { index, product ->
                 ProductEntity(
                     id = product.id,
                     title = product.title,
-                    thumbnailUrl = product.thumbnailUrl
+                    thumbnailUrl = product.thumbnailUrl,
+                    remoteIndex = index
                 )
             }
             productDao.insertProducts(entities)
