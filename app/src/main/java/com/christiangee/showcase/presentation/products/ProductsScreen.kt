@@ -137,7 +137,6 @@ fun ProductsScreen(
     val isInitialLoading = refreshState is LoadState.Loading && products.itemCount == 0
     val isInitialError = refreshState is LoadState.Error && products.itemCount == 0
     val isOfflineMode = refreshState is LoadState.Error && products.itemCount > 0
-    val isRefreshing = refreshState is LoadState.Loading && products.itemCount > 0
 
     Column(
         modifier = Modifier
@@ -311,7 +310,6 @@ fun ProductsScreen(
                     ) { gridView ->
                         ProductsGrid(
                             products = products,
-                            isRefreshing = isRefreshing,
                             onRefresh = { products.refresh() },
                             isGridView = gridView,
                             onProductClick = onProductClick
@@ -349,7 +347,6 @@ private fun ErrorContent(
 @Composable
 private fun ProductsGrid(
     products: LazyPagingItems<Product>,
-    isRefreshing: Boolean,
     onRefresh: () -> Unit,
     isGridView: Boolean,
     onProductClick: (Int) -> Unit
@@ -358,13 +355,22 @@ private fun ProductsGrid(
     val animatedProductIds = remember { mutableStateMapOf<Int, Boolean>() }
     val loadingMoreProductsA11yDescription =
         stringResource(R.string.products_a11y_loading_more_products)
+    val refreshState = products.loadState.refresh
+    var isPullRefreshInProgress by remember { mutableStateOf(false) }
     val isAtAbsoluteTop = gridState.firstVisibleItemIndex == 0 &&
         gridState.firstVisibleItemScrollOffset == 0
 
+    LaunchedEffect(refreshState) {
+        if (refreshState !is LoadState.Loading) {
+            isPullRefreshInProgress = false
+        }
+    }
+
     PullToRefreshBox(
-        isRefreshing = isRefreshing,
+        isRefreshing = isPullRefreshInProgress,
         onRefresh = {
             if (isAtAbsoluteTop) {
+                isPullRefreshInProgress = true
                 onRefresh()
             }
         },
